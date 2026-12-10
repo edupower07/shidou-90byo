@@ -595,8 +595,16 @@ function fitSheet() {
   while (p.scrollHeight > p.clientHeight + 1 && f > 0.7) { f = Math.round((f - 0.025) * 1000) / 1000; p.style.setProperty('--fit', f); }
 }
 // 同じ教科の回（国語①→国語②など）。1本だけの教科は出さない。領域・横断は、その仲間を出す
+// 総合（30回の第24回）と「探究を詳しく」14本は、互いに行き来できるように
+const SOGO = () => EPS.find((x) => x.title === '総合');
+const relList = (head, list, e) => `<section class="rel"><h3>${head}</h3><ul>${list.map((x) => `<li><a href="${href(x)}" class="${x.n === e.n ? 'now' : ''}"><b>${nn(x.n)}</b><span><span class="t">${esc(x.title)}</span><span class="h">${esc(x.hook)}</span></span></a></li>`).join('')}</ul></section>`;
 function related(e) {
-  if (e.series) return `<section class="rel"><h3>${ser(e).relHead}</h3><ul>${ser(e).list.map((x) => `<li><a href="${href(x)}" class="${x.n === e.n ? 'now' : ''}"><b>${nn(x.n)}</b><span><span class="t">${esc(x.title)}</span><span class="h">${esc(x.hook)}</span></span></a></li>`).join('')}</ul></section>`;
+  if (e.series === 'tq' && SOGO()) return relList(ser(e).relHead, ser(e).list, e) + relList('30回の「総合」の回', [SOGO()], e);
+  if (e.series) return relList(ser(e).relHead, ser(e).list, e);
+  if (e.title === '総合') return relList('探究を詳しく（答申（案）・14本）', TQ, e) + related0(e);
+  return related0(e);
+}
+function related0(e) {
   const key = (t) => t.replace(/[①②③]/g, '');
   let list = EPS.filter((x) => key(x.title) === key(e.title));
   let head = '同じ教科の回';
@@ -609,7 +617,7 @@ function subjBox(e) {
   if (e.series) return '';
   const s = SUBJ.find((x) => x.keys.includes(e.title.replace(/[①②③]/g, '')));
   if (!s) return '';
-  return `<section class="sbox"><div><h3>教科別まとめ</h3><p>${esc(s.name)}の章を、90秒動画より詳しく、図解を交えてA4・${s.pages}ページにまとめた印刷用の資料です。</p></div><a class="btn" href="${s.file}" target="_blank" rel="noopener">${esc(s.name)}の教科別まとめ PDF <span class="ar">↗</span></a></section>`;
+  return `<section class="sbox"><div><h3>教科別まとめ</h3><p>${esc(s.name)}の章を、90秒動画より詳しく、図解を交えてA4・${s.pages}ページにまとめた印刷用の資料です。</p>${s.name === '総合' ? '<p>「探究」の部分は、答申（案）をもとに<a class="ul" href="#tankyu">14本の動画で詳しく</a>見ています。</p>' : ''}</div><a class="btn" href="${s.file}" target="_blank" rel="noopener">${esc(s.name)}の教科別まとめ PDF <span class="ar">↗</span></a></section>`;
 }
 const ytid = (e) => ((e.youtube || '').match(/(?:youtu\.be\/|v=)([\w-]{11})/) || [])[1] || '';
 function showDetail(n, list = EPS) {
@@ -669,7 +677,7 @@ const strip = thumbs(EPS, 1), strip2 = thumbs(TS.concat(TQ, DX), 1);
 $('#strip').innerHTML = strip + strip; $('#strip2').innerHTML = strip2 + strip2;
 const pace = () => document.querySelectorAll('.strip-in').forEach((el) => el.style.setProperty('--dur', (el.scrollWidth / 2 / 40) + 's'));
 pace(); addEventListener('resize', pace);
-$('#subjlist').innerHTML = SUBJ.map((s) => `<li><a href="${s.file}" target="_blank" rel="noopener"><b>${esc(s.name)}</b><span>A4・${s.pages}ページ</span><span class="pdf">PDF ↗</span></a></li>`).join('') + '<li class="soon">教科・領域の14本がそろいました。全体像・生成AI・統合的な理解など、教科をまたぐテーマは各回の一枚まとめでどうぞ。</li>';
+$('#subjlist').innerHTML = SUBJ.map((s) => `<li><a href="${s.file}" target="_blank" rel="noopener"><b>${esc(s.name)}</b><span>A4・${s.pages}ページ</span><span class="pdf">PDF ↗</span></a></li>` + (s.name === '総合' ? '<li><a href="#tankyu"><b>総合（探究）</b><span>90秒動画・14本</span><span class="pdf">見る →</span></a></li>' : '')).join('') + '<li class="soon">教科・領域の14本がそろいました。全体像・生成AI・統合的な理解など、教科をまたぐテーマは各回の一枚まとめでどうぞ。</li>';
 $('#toc').innerHTML = GROUPS.slice(1).map((g) => `<li><a class="ul" href="#index" data-g="${g}">${g}<b>${EPS.filter((e) => e.group === g).length}</b></a></li>`).join('');
 renderTabs(); renderRows();
 $('#dxrows').innerHTML = DX.map((e) => row(e, '')).join('');
